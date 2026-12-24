@@ -1,0 +1,41 @@
+name: Arduino Derleme Kontrolü
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: arduino-cli kur
+        uses: arduino/setup-arduino-cli@v2
+        with:
+          version: latest
+
+      - name: AVR çekirdeği ve kütüphaneleri kur
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          arduino-cli lib install "Adafruit GFX Library" "Adafruit PCD8544 Nokia 5110 LCD library" "Adafruit NeoPixel" "Servo"
+
+      - name: Tüm dersleri (00-20) derle
+        run: |
+          set -e
+          for dir in 00-donanim-testi ders-*; do
+            echo "::group::Derleniyor: $dir"
+            arduino-cli compile --fqbn arduino:avr:uno "$dir"
+            echo "::endgroup::"
+          done
+
+      - name: Ders 20 (PROFIL_AKILLI_SERA) derle
+        run: |
+          mkdir -p /tmp/ders20_sera
+          sed 's/^#define PROFIL_AKILLI_EV/\/\/ #define PROFIL_AKILLI_EV/; s/^\/\/ #define PROFIL_AKILLI_SERA/#define PROFIL_AKILLI_SERA/' \
+            ders-20-final-akilli-ev-ve-sera-istasyonu/ders-20-final-akilli-ev-ve-sera-istasyonu.ino > /tmp/ders20_sera/ders20_sera.ino
+          arduino-cli compile --fqbn arduino:avr:uno /tmp/ders20_sera
