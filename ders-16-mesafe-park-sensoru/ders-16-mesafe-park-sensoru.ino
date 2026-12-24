@@ -43,8 +43,9 @@ int tekMesafeOkuCm() {
   digitalWrite(PIN_TRIG, LOW);
 
   unsigned long sureUs = pulseIn(PIN_ECHO, HIGH, TIMEOUT_US);
-  if (sureUs == 0) {
-    return 999; // Menzil dışı / yankı yok
+  // HC-SR04 alt sınırı ~2 cm (~116 µs); 0 = zaman aşımı / yankı yok
+  if (sureUs < 116UL) {
+    return 999; // Menzil dışı / geçersiz yankı
   }
   // Ses hızı ≈ 343 m/s = 0.0343 cm/µs; gidiş-dönüş olduğu için / 2
   return (int)(sureUs * 0.0343f / 2.0f);

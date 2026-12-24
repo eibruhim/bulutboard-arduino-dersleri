@@ -24,10 +24,13 @@ jobs:
           arduino-cli core install arduino:avr
           arduino-cli lib install "Adafruit GFX Library" "Adafruit PCD8544 Nokia 5110 LCD library" "Adafruit NeoPixel" "Servo"
 
-      - name: Tüm dersleri (00-20) derle
+      - name: Bütünlük ve doküman kontrolü (araclar/kontrol.py)
+        run: python3 araclar/kontrol.py
+
+      - name: Tüm dersleri (00-20) ve ekstra projeleri derle
         run: |
           set -e
-          for dir in 00-donanim-testi ders-*; do
+          for dir in 00-donanim-testi ders-* ekstra-projeler/*; do
             echo "::group::Derleniyor: $dir"
             arduino-cli compile --fqbn arduino:avr:uno "$dir"
             echo "::endgroup::"

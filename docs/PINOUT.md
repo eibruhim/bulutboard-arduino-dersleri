@@ -1,5 +1,7 @@
 # Bulut Board Pin Haritası ve Donanım Referansı
 
+![Bulut Board Pin Haritası](bulutboard-pinout.svg)
+
 Bu belge, **Bulut Board (ATmega328P + Nokia 5110 GLCD)** ana kartının fiziksel PCB baskısı, Bulutcuk modül etiketleri ve ürün teknik özellikleri incelenerek hazırlanmıştır.
 
 ---

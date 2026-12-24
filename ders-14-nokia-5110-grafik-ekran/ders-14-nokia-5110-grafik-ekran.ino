@@ -107,7 +107,7 @@ void sayfa2Kontrast() {
   ekran.setCursor(28, 14);
   ekran.print(kontrast);
   ekran.setTextSize(1);
-  int barW = map(kontrast, 35, 80, 0, 76);
+  int barW = constrain(map(kontrast, 35, 80, 0, 76), 0, 76);
   ekran.drawRect(3, 32, 78, 6, BLACK);
   ekran.fillRect(4, 33, barW, 4, BLACK);
   ekran.setCursor(4, 40);
@@ -128,7 +128,7 @@ void sayfa3Sistem() {
   ekran.print(F("B"));
 
   ekran.setCursor(2, 36);
-  ekran.print(F("MCU: ATmega328P"));
+  ekran.print(F("ATmega328P 5V"));
 }
 
 void setup() {

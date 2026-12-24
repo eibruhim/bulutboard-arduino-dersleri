@@ -61,6 +61,7 @@ unsigned long sonBipMs = 0;
 
 char btTampon[24];
 uint8_t btIdx = 0;
+bool tamponTasti = false; // Aşırı uzun/gürültülü satır koruması
 
 #ifdef PROFIL_AKILLI_EV
   // --- PROFIL 1: AKILLI EV VE GÜVENLİK (5/5 PORT) ---
@@ -116,6 +117,13 @@ uint8_t btIdx = 0;
     for (int i = 0; i < 12; i++) { t += analogRead(PIN_LM35); delay(2); }
     return ((t / 12.0f) * 5000.0f / 1024.0f) / 10.0f;
   }
+
+  int ortalamaAnalog(uint8_t pin) {
+    long t = 0;
+    (void)analogRead(pin);
+    for (int i = 0; i < 8; i++) { t += analogRead(pin); delay(2); }
+    return (int)(t / 8);
+  }
 #endif
 
 void roleAyarla(bool acik) {
@@ -167,7 +175,16 @@ void btKomutIsle(char* s) {
   }
   if (strcmp(s, "OTO:1") == 0)      { acilKilit = false; otomatikMod = true; Serial.println(F("OK OTO")); }
   else if (strcmp(s, "OTO:0") == 0) { otomatikMod = false; Serial.println(F("OK MANUEL")); }
-  else if (strcmp(s, "ROLE:1") == 0 && !otomatikMod && !acilKilit) { roleAyarla(true); Serial.println(F("OK ROLE:1")); }
+  else if (strcmp(s, "ROLE:1") == 0 && !otomatikMod && !acilKilit) {
+#ifdef PROFIL_AKILLI_SERA
+    if (sonDepoYuzde < 10) {
+      Serial.println(F("HATA: DEPO BOS! POMPA KILITLI"));
+      return;
+    }
+#endif
+    roleAyarla(true);
+    Serial.println(F("OK ROLE:1"));
+  }
   else if (strcmp(s, "ROLE:0") == 0) { roleAyarla(false); Serial.println(F("OK ROLE:0")); }
   else if (strcmp(s, "ACIL") == 0)  { guvenliKapat(); }
   else if (strcmp(s, "DURUM") == 0) { durumGonder(); }
@@ -209,16 +226,23 @@ void setup() {
 void loop() {
   unsigned long simdi = millis();
 
-  // Bluetooth komut okuma
+  // Bluetooth komut okuma (taşma korumalı)
   while (Serial.available() > 0) {
     char c = (char)Serial.read();
     if (c == '\r') continue;
     if (c == '\n') {
-      btTampon[btIdx] = '\0';
-      btKomutIsle(btTampon);
+      if (tamponTasti) {
+        Serial.println(F("HATA: Komut cok uzun!"));
+        tamponTasti = false;
+      } else {
+        btTampon[btIdx] = '\0';
+        btKomutIsle(btTampon);
+      }
       btIdx = 0;
     } else if (btIdx < sizeof(btTampon) - 1) {
       btTampon[btIdx++] = c;
+    } else {
+      tamponTasti = true;
     }
   }
 
@@ -238,7 +262,16 @@ void loop() {
   // Manuel röle kontrolü (Mavi buton A1)
   if (!otomatikMod && !acilKilit && digitalRead(PIN_BTN_ROLE) == LOW && (simdi - sonBtnMs >= 300)) {
     sonBtnMs = simdi;
+#ifdef PROFIL_AKILLI_SERA
+    if (!roleAcik && sonDepoYuzde < 10) {
+      tone(PIN_BUZZER, 400, 180);
+      Serial.println(F("HATA: DEPO BOS! POMPA KILITLI"));
+    } else {
+      roleAyarla(!roleAcik);
+    }
+#else
     roleAyarla(!roleAcik);
+#endif
   }
 
   // 250 ms'de bir sensör ve ekran güncelle
@@ -252,11 +285,13 @@ void loop() {
   if (otomatikMod && !acilKilit) {
     // Karanlık çöktüğünde dış lamba + röleyi aç (histerezisli)
     if (sonIsik < 380) {
-      sonLambaPwm = constrain(map(sonIsik, 50, 380, 255, 80), 80, 255);
       roleAyarla(true);
     } else if (sonIsik > 520) {
       sonLambaPwm = 0;
       roleAyarla(false);
+    }
+    if (roleAcik) {
+      sonLambaPwm = constrain(map(sonIsik, 50, 520, 255, 70), 70, 255);
     }
     analogWrite(PIN_LAMBA, sonLambaPwm);
 
@@ -290,9 +325,9 @@ void loop() {
 #endif
 
 #ifdef PROFIL_AKILLI_SERA
-  int hamNem = analogRead(PIN_TOPRAK);
+  int hamNem = ortalamaAnalog(PIN_TOPRAK);
   sonNemYuzde = constrain(map(hamNem, 980, 320, 0, 100), 0, 100);
-  int hamDepo = analogRead(PIN_DEPO);
+  int hamDepo = ortalamaAnalog(PIN_DEPO);
   sonDepoYuzde = constrain(map(hamDepo, 40, 620, 0, 100), 0, 100);
   sonSicaklikC = sicaklikOkuC();
 

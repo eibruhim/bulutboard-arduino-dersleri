@@ -61,8 +61,9 @@ int yuksekSkorOku() {
 
 void yuksekSkorKaydet(int yeniSkor) {
   if (yeniSkor > 255) yeniSkor = 255;
-  EEPROM.write(EEPROM_IMZA_ADRES, EEPROM_IMZA);
-  EEPROM.write(EEPROM_SKOR_ADRES, (uint8_t)yeniSkor);
+  // EEPROM.update yalnızca değer değiştiyse yazar -> bellek ömrünü uzatır!
+  EEPROM.update(EEPROM_IMZA_ADRES, EEPROM_IMZA);
+  EEPROM.update(EEPROM_SKOR_ADRES, (uint8_t)yeniSkor);
 }
 
 void oyunuSifirla() {

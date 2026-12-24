@@ -44,6 +44,7 @@ Adafruit_NeoPixel halka(4, PIN_HALKA, NEO_GRB + NEO_KHZ800);
 
 char tampon[36];
 uint8_t tamponIdx = 0;
+bool tamponTasti = false; // Aşırı uzun/gürültülü satır koruması
 
 bool ledDurum = false;
 bool roleDurum = false;
@@ -112,11 +113,16 @@ void komutIsle(char* satir) {
     digitalWrite(PIN_ROLE, ROLE_AKTIF_HIGH ? LOW : HIGH);
     Serial.println(F("OK ROLE KAPALI"));
   } else if (strncmp(satir, "LAMBA:", 6) == 0) {
-    int val = constrain(atoi(satir + 6), 0, 255);
-    lambaPwm = (uint8_t)val;
-    analogWrite(PIN_LAMBA, lambaPwm);
-    Serial.print(F("OK LAMBA PWM="));
-    Serial.println(lambaPwm);
+    char* sonPtr = nullptr;
+    long val = strtol(satir + 6, &sonPtr, 10);
+    if (sonPtr == satir + 6 || *sonPtr != '\0') {
+      Serial.println(F("HATA: LAMBA:0..255 kullanin"));
+    } else {
+      lambaPwm = (uint8_t)constrain(val, 0L, 255L);
+      analogWrite(PIN_LAMBA, lambaPwm);
+      Serial.print(F("OK LAMBA PWM="));
+      Serial.println(lambaPwm);
+    }
   } else if (strncmp(satir, "RENK:", 5) == 0) {
     int r = 0, g = 0, b = 0;
     if (sscanf(satir + 5, "%d,%d,%d", &r, &g, &b) == 3) {
@@ -178,11 +184,18 @@ void loop() {
     char c = (char)Serial.read();
     if (c == '\r') continue;
     if (c == '\n') {
-      tampon[tamponIdx] = '\0';
-      komutIsle(tampon);
+      if (tamponTasti) {
+        Serial.println(F("HATA: Komut cok uzun!"));
+        tamponTasti = false;
+      } else {
+        tampon[tamponIdx] = '\0';
+        komutIsle(tampon);
+      }
       tamponIdx = 0;
     } else if (tamponIdx < sizeof(tampon) - 1) {
       tampon[tamponIdx++] = c;
+    } else {
+      tamponTasti = true; // Satır sonu gelene kadar geri kalanı güvenle at
     }
   }
 }

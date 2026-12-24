@@ -32,10 +32,12 @@ constexpr uint8_t PIN_POT     = A6; // Port B (A6)
 constexpr uint8_t PIN_LM35    = A7; // Port D (A7)
 constexpr uint8_t PIN_MOD_BTN = A3; // Sarı buton: Servo <-> Fan modu
 
+constexpr float FAN_DURMA_C     = 25.0f; // Histerezis alt eşiği (fanın titremesini önler)
 constexpr float FAN_BASLANGIC_C = 27.0f;
 constexpr float FAN_TAM_HIZ_C   = 35.0f;
 
 bool fanModu = false;
+bool fanCalisiyor = false;
 unsigned long sonBtnMs = 0;
 
 float sicaklikOkuC() {
@@ -115,10 +117,17 @@ void loop() {
     float c = sicaklikOkuC();
     int fanPwm = 0;
 
-    if (c >= FAN_BASLANGIC_C) {
+    // Histerezis: 27°C üstünde açılır, 25°C altına inince durur (titremeyi önler!)
+    if (!fanCalisiyor && c >= FAN_BASLANGIC_C) {
+      fanCalisiyor = true;
+    } else if (fanCalisiyor && c <= FAN_DURMA_C) {
+      fanCalisiyor = false;
+    }
+
+    if (fanCalisiyor) {
       // Fanın kalkış torku için en az PWM 110 uygula
       fanPwm = constrain(
-        map((int)(c * 10), (int)(FAN_BASLANGIC_C * 10), (int)(FAN_TAM_HIZ_C * 10), 110, 255),
+        map((int)(c * 10), (int)(FAN_DURMA_C * 10), (int)(FAN_TAM_HIZ_C * 10), 110, 255),
         110, 255
       );
     }

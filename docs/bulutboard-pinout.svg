@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="480" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Bulut Board (ATmega328P) Pin Haritası ve Port Şeması</text>
+  <text x="480" y="54" text-anchor="middle" font-size="12" fill="#475569">Fiziksel PCB baskısı ve Bulutcuk modül etiketlerinden doğrulanmıştır • Arduino IDE: "Arduino Uno"</text>
+
+  <!-- Cloud PCB silhouette -->
+  <g filter="url(#shadow)">
+    <path d="M260,395 C195,395 160,350 165,295 C140,265 150,210 195,195 C205,135 265,105 320,120 C355,80 435,70 485,100 C540,78 610,105 628,150 C680,155 715,205 705,260 C725,305 695,365 635,380 C600,425 530,430 485,415 C445,442 365,442 325,415 C295,425 270,415 260,395 Z"
+          fill="#ffffff" stroke="#f97316" stroke-width="4"/>
+  </g>
+
+  <!-- USB + DC Jack -->
+  <rect x="135" y="250" width="38" height="32" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+  <text x="154" y="270" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">USB</text>
+  <rect x="142" y="302" width="34" height="24" rx="3" fill="#1e293b"/>
+  <text x="159" y="318" text-anchor="middle" font-size="9" font-weight="700" fill="#f8fafc">9V</text>
+
+  <!-- Bluetooth Header -->
+  <rect x="260" y="135" width="44" height="58" rx="4" fill="#0f172a"/>
+  <text x="282" y="150" text-anchor="middle" font-size="8" font-weight="700" fill="#38bdf8">GND</text>
+  <text x="282" y="162" text-anchor="middle" font-size="8" font-weight="700" fill="#fde047">TX→D0</text>
+  <text x="282" y="174" text-anchor="middle" font-size="8" font-weight="700" fill="#fde047">RX→D1</text>
+  <text x="282" y="186" text-anchor="middle" font-size="8" font-weight="700" fill="#fb7185">5V</text>
+
+  <!-- Robot head + RGB eyes -->
+  <rect x="372" y="128" width="96" height="58" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2.5"/>
+  <rect x="392" y="146" width="20" height="16" rx="3" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+  <rect x="428" y="146" width="20" height="16" rx="3" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="420" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">2× RGB Göz (D13)</text>
+  <path d="M405,172 Q420,181 435,172" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Buzzer -->
+  <circle cx="520" cy="145" r="22" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="520" cy="145" r="6" fill="#475569"/>
+  <text x="520" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Buzzer (D2)</text>
+
+  <!-- Nokia 5110 LCD -->
+  <rect x="330" y="198" width="180" height="106" rx="8" fill="#334155"/>
+  <rect x="344" y="212" width="152" height="78" rx="4" fill="#cbd5a0" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="420" y="238" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">Nokia 5110 GLCD</text>
+  <text x="420" y="254" text-anchor="middle" font-size="11" fill="#334155">84 × 48 piksel</text>
+  <text x="420" y="272" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">CLK:8 DIN:9 DC:10 RST:11 CE:12</text>
+
+  <!-- Blue LED D13 -->
+  <circle cx="290" cy="342" r="14" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+  <text x="290" y="346" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">13</text>
+  <text x="290" y="368" text-anchor="middle" font-size="10" font-weight="700" fill="#1e3a8a">Mavi LED</text>
+
+  <!-- Backlight switch note -->
+  <rect x="242" y="268" width="68" height="32" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="276" y="281" text-anchor="middle" font-size="8" font-weight="700" fill="#92400e">EKRAN IŞIĞI</text>
+  <text x="276" y="293" text-anchor="middle" font-size="8" fill="#78350f">AÇIK / KAPALI</text>
+
+  <!-- 4 Buttons -->
+  <circle cx="352" cy="348" r="13" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+  <text x="352" y="352" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">A0</text>
+  <circle cx="420" cy="326" r="13" fill="#eab308" stroke="#a16207" stroke-width="2"/>
+  <text x="420" y="330" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">A3</text>
+  <circle cx="420" cy="364" r="13" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+  <text x="420" y="368" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">A2</text>
+  <circle cx="488" cy="348" r="13" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="488" y="352" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">A1</text>
+
+  <!-- Makey Touch Pads -->
+  <g font-size="8.5" font-weight="700" fill="#0f172a" text-anchor="middle">
+    <polygon points="274,394 294,394 288,408 280,408" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="284" y="421">GND</text>
+    <polygon points="342,394 362,394 356,408 348,408" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="352" y="421">A0</text>
+    <polygon points="388,399 408,399 402,413 394,413" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="398" y="426">A3</text>
+    <polygon points="434,399 454,399 448,413 440,413" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="444" y="426">A2</text>
+    <polygon points="480,394 500,394 494,408 486,408" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="490" y="421">A1</text>
+    <polygon points="546,394 566,394 560,408 552,408" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="556" y="421">GND</text>
+  </g>
+
+  <!-- 5 Bulutcuk Ports A-E on PCB -->
+  <g font-weight="700" text-anchor="middle">
+    <rect x="615" y="155" width="44" height="32" rx="5" fill="#7c3aed"/>
+    <text x="637" y="176" font-size="15" fill="#ffffff">E</text>
+
+    <rect x="640" y="202" width="44" height="32" rx="5" fill="#eab308"/>
+    <text x="662" y="223" font-size="15" fill="#0f172a">D</text>
+
+    <rect x="650" y="250" width="44" height="32" rx="5" fill="#e11d48"/>
+    <text x="672" y="271" font-size="15" fill="#ffffff">C</text>
+
+    <rect x="636" y="298" width="44" height="32" rx="5" fill="#0ea5e9"/>
+    <text x="658" y="319" font-size="15" fill="#ffffff">B</text>
+
+    <rect x="606" y="344" width="44" height="32" rx="5" fill="#16a34a"/>
+    <text x="628" y="365" font-size="15" fill="#ffffff">A</text>
+  </g>
+
+  <!-- Right Legend: Bulutcuk Ports -->
+  <g transform="translate(730,115)">
+    <rect width="210" height="256" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="105" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Bulutcuk Portları (5×)</text>
+    <line x1="12" y1="34" x2="198" y2="34" stroke="#e2e8f0"/>
+
+    <rect x="14" y="48" width="22" height="22" rx="4" fill="#7c3aed"/>
+    <text x="25" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">E</text>
+    <text x="46" y="59" font-size="11" font-weight="700" fill="#0f172a">D6~ (PWM), D7*</text>
+    <text x="46" y="72" font-size="9.5" fill="#475569">Rengarenk, Trafik, Motor</text>
+
+    <rect x="14" y="90" width="22" height="22" rx="4" fill="#eab308"/>
+    <text x="25" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">D</text>
+    <text x="46" y="101" font-size="11" font-weight="700" fill="#0f172a">D5~ (PWM), A7 (AN)</text>
+    <text x="46" y="114" font-size="9.5" fill="#475569">Sokak, Sıvı, LM35, Dok.</text>
+
+    <rect x="14" y="132" width="22" height="22" rx="4" fill="#e11d48"/>
+    <text x="25" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">C</text>
+    <text x="46" y="143" font-size="11" font-weight="700" fill="#0f172a">A4 (SDA), A5 (SCL)</text>
+    <text x="46" y="156" font-size="9.5" fill="#475569">Joystick, Mesafe, I2C</text>
+
+    <rect x="14" y="174" width="22" height="22" rx="4" fill="#0ea5e9"/>
+    <text x="25" y="190" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">B</text>
+    <text x="46" y="185" font-size="11" font-weight="700" fill="#0f172a">D3~ (PWM), A6 (AN)</text>
+    <text x="46" y="198" font-size="9.5" fill="#475569">POT, LDR, LM35, Toprak</text>
+
+    <rect x="14" y="216" width="22" height="22" rx="4" fill="#16a34a"/>
+    <text x="25" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">A</text>
+    <text x="46" y="227" font-size="11" font-weight="700" fill="#0f172a">D4 (Dij.), D7*</text>
+    <text x="46" y="240" font-size="9.5" fill="#475569">Röle, Dokunmatik</text>
+  </g>
+
+  <!-- Left Legend: Critical Rules -->
+  <g transform="translate(20,90)">
+    <rect width="128" height="148" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+    <text x="64" y="20" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9a3412">⚠ ALTIN KURALLAR</text>
+    <line x1="10" y1="28" x2="118" y2="28" stroke="#fed7aa"/>
+    <text x="10" y="46" font-size="9" font-weight="700" fill="#7c2d12">1. Bluetooth (D0/D1)</text>
+    <text x="10" y="58" font-size="8.5" fill="#7c2d12">Kod yüklerken çıkar!</text>
+    <text x="10" y="76" font-size="9" font-weight="700" fill="#7c2d12">2. Nokia 5110 sırası</text>
+    <text x="10" y="88" font-size="8.5" fill="#7c2d12">(8, 9, 10, 12, 11)</text>
+    <text x="10" y="106" font-size="9" font-weight="700" fill="#7c2d12">3. A6 ve A7 pinleri</text>
+    <text x="10" y="118" font-size="8.5" fill="#7c2d12">Sadece analogRead()!</text>
+    <text x="10" y="136" font-size="9" font-weight="700" fill="#7c2d12">4. tone() -> D3 PWM</text>
+  </g>
+
+  <!-- Bottom footer bar -->
+  <rect x="20" y="466" width="920" height="54" rx="8" fill="#0f172a"/>
+  <text x="480" y="489" text-anchor="middle" font-size="12" font-weight="700" fill="#f8fafc">Her Bulutcuk portu 4 pinlidir: [ GND • 5V • Sinyal 1 • Sinyal 2 ]</text>
+  <text x="480" y="508" text-anchor="middle" font-size="10.5" fill="#cbd5e1">* D7 ikinci pin revizyon farkı içerebilir; 2 pinli Mesafe (HC-SR04) için daima Port C (A4, A5) önerilir. Test: 00-donanim-testi</text>
+</svg>

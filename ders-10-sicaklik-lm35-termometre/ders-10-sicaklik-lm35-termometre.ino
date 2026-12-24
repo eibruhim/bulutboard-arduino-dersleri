@@ -66,8 +66,8 @@ void setup() {
   ekran.setContrast(55);
   ekran.clearDisplay();
   ekran.setTextColor(BLACK);
-  ekran.setCursor(6, 16);
-  ekran.println(F("LM35 TERMOMETRE"));
+  ekran.setCursor(9, 16);
+  ekran.println(F("LM35 TERMO."));
   ekran.display();
 
   halka.begin();
@@ -107,7 +107,7 @@ void loop() {
   ekran.clearDisplay();
   ekran.setTextSize(1);
   ekran.setCursor(0, 0);
-  ekran.print(F("TERMOMETRE "));
+  ekran.print(F("ISI: "));
   ekran.print(durumMetin);
   ekran.drawFastHLine(0, 9, 84, BLACK);
 

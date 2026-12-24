@@ -35,6 +35,12 @@ unsigned long durumBaslangicMs = 0;
 unsigned long sonBipMs = 0;
 bool yayaTalebi = false;
 
+// Yaya butonu debounce değişkenleri
+bool yayaOncekiHam = false;
+bool yayaKararli = false;
+unsigned long yayaSonDegisimMs = 0;
+constexpr unsigned long DEBOUNCE_MS = 25;
+
 // Süreler (milisaniye)
 constexpr unsigned long SURE_KIRMIZI      = 5000;
 constexpr unsigned long SURE_KIRMIZI_SARI = 1500;
@@ -90,11 +96,19 @@ void loop() {
   unsigned long simdi = millis();
   unsigned long gecenSure = simdi - durumBaslangicMs;
 
-  // Bloklamasız yaya butonu kontrolü (her milisaniye dinlenir!)
-  if (digitalRead(PIN_YAYA_BTN) == LOW && !yayaTalebi) {
-    yayaTalebi = true;
-    tone(PIN_BUZZER, 1200, 80); // Talep alındı onayı
-    Serial.println(F(">> Yaya talebi alindi!"));
+  // Bloklamasız + debounce'lu yaya butonu kontrolü (her milisaniye dinlenir!)
+  bool hamBasili = (digitalRead(PIN_YAYA_BTN) == LOW);
+  if (hamBasili != yayaOncekiHam) {
+    yayaOncekiHam = hamBasili;
+    yayaSonDegisimMs = simdi;
+  }
+  if ((simdi - yayaSonDegisimMs) >= DEBOUNCE_MS && hamBasili != yayaKararli) {
+    yayaKararli = hamBasili;
+    if (yayaKararli && !yayaTalebi) {
+      yayaTalebi = true;
+      tone(PIN_BUZZER, 1200, 80); // Talep alındı onayı
+      Serial.println(F(">> Yaya talebi alindi!"));
+    }
   }
 
   // Durum makinesi geçişleri
