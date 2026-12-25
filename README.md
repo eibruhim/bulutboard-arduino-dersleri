@@ -6,7 +6,7 @@
 
 [SAMM Market — Bulut Board Robotik Kodlama Seti](https://market.samm.com/bulut-board-robotik-kodlama-seti) için **sıfırdan ileri seviyeye**, set içerisindeki **tüm dahili bileşenleri ve 15 Bulutcuk modülünün tamamını** kullanan, eksiksiz ve `arduino-cli` ile derlenip doğrulanmış **21 uygulamalı Arduino (C++) dersi**.
 
-> 💡 Her ders klasöründe **hem doğrudan açılıp yüklenebilen `.ino` dosyası**, **hem de GitHub'da sayfayı açtığınız anda görünen tam kod bloğu**, adım adım açıklama, bağlantı şeması, beklenen Seri Monitör çıktısı, edge-case özelleştirme notları ve 3 kademeli geliştirme ödevi bulunur.
+> 💡 **+8 Yaş / Çocuk Dostu Tasarım:** Her dersteki **tüm `2478` kod satırının tamamı** sade Türkçeyle **satır satır** açıklanmıştır! Hem `.ino` dosyasının içinde hem de GitHub'da doğrudan görünen **`🔎 Satır Satır Kod Rehberi`** tablosunda hiçbir satır atlanmadan yer alır.
 
 ---
 
@@ -95,8 +95,11 @@
 | [`Ekstra 02`](ekstra-projeler/02-reaksiyon-oyunu/README.md) | **1–2 Oyunculu Reaksiyon Oyunu** | Milisaniye refleks ölçer, faul algılama, `EEPROM` rekor |
 | [`Ekstra 03`](ekstra-projeler/03-sensor-kalibrasyon-araci/README.md) | **Analog Sensör Kalibrasyon Aracı** | `A4/A5/A6/A7` için canlı Min/Max/Voltaj/Eşik ölçer (Ders 08–13, 15 öncesi) |
 
-## Dokümantasyon ve Ortak Dosyalar
+## Çocuklar İçin Özel Rehberler & Dokümantasyon
 
+- [`docs/COCUKLAR_ICIN_SOZLUK.md`](docs/COCUKLAR_ICIN_SOZLUK.md) — **🧸 Çocuklar İçin Robotik ve Arduino Sözlüğü** (günlük hayat benzetmeleriyle!)
+- [`docs/ROZET_VE_ILERLEME_KARTI.md`](docs/ROZET_VE_ILERLEME_KARTI.md) — **🏅 Yazdırılabilir Kâşif İlerleme ve Rozet Kartı** (`25` rozet!)
+- [`docs/EKRAN_VE_HATA_MESAJLARI.md`](docs/EKRAN_VE_HATA_MESAJLARI.md) — **🧯 Arduino "Kırmızı Yazı" Çevirmeni** (12 korkutucu hatanın basit Türkçesi!)
 - [`docs/PINOUT.md`](docs/PINOUT.md) — Doğrulanmış tam pin haritası, SVG diyagram ve zamanlayıcı notları
 - [`docs/ARDUINO_KOPYA_KAGIDI.md`](docs/ARDUINO_KOPYA_KAGIDI.md) — Tek sayfalık Arduino C++ & Bulut Board özet kopya kâğıdı
 - [`docs/OGRETMEN_REHBERI.md`](docs/OGRETMEN_REHBERI.md) — 12 haftalık sınıf planı, hazırlık listesi ve değerlendirme rubriği

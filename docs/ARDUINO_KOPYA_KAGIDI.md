@@ -1,5 +1,7 @@
 # Arduino C++ & Bulut Board Özet Kopya Kâğıdı (Cheat Sheet)
 
+[🏠 Ana Sayfa](../README.md) | [🧸 Çocuk Sözlüğü](COCUKLAR_ICIN_SOZLUK.md) | [🏅 Rozet Kartı](ROZET_VE_ILERLEME_KARTI.md) | [🧯 Kırmızı Yazı Çevirmeni](EKRAN_VE_HATA_MESAJLARI.md)
+
 Atölye ve ders sırasında ekranın yanında açık tutabileceğiniz **tek sayfalık hızlı başvuru rehberi**.
 
 ---

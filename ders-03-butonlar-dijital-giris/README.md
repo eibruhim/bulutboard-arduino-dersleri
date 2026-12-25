@@ -38,7 +38,7 @@ Harici bağlantı gerekmez!
 - `DEBOUNCE_MS = 25`: Ham buton okuması değiştikten sonra **25 ms** kararlı kalmasını bekleyerek mekanik arkı eler.
 - `toplamBasma`: Gerçek basış sayısını (arklardan arındırılmış!) Seri Monitör'e yazar.
 
-## 💻 Tam Arduino Kodu
+## 💻 Tam Arduino Kodu (Her Satırı Açıklamalı!)
 
 📄 Doğrudan dosya: [ders-03-butonlar-dijital-giris.ino](ders-03-butonlar-dijital-giris.ino)
 
@@ -46,92 +46,138 @@ Harici bağlantı gerekmez!
 /**
  * Ders 03 — 4 Yön Butonu ile Dijital Giriş, Debounce ve Mini Piyano
  *
- * Kart üzerindeki 4 renkli butonu kullanarak:
- *  - Yeşil  (A0): DO4  (262 Hz)
- *  - Sarı   (A3): RE4  (294 Hz)
- *  - Kırmızı(A2): MI4  (330 Hz)
- *  - Mavi   (A1): SOL4 (392 Hz)
- * notalarını çalan 4 tuşlu mini bir piyano oluşturur.
- *
- * Aynı anda basılan tuş sayısı Seri Monitör'e ark önlemeli (debounce)
- * olarak yazdırılır.
+ * Renkli 4 butona basınca Do, Re, Mi, Sol notalarını çalar
+ * ve titrek düğme arkını (debounce) temizleyerek gerçek basış sayısını sayar.
  */
 
-constexpr uint8_t PIN_BUZZER  = 2;
-constexpr uint8_t PIN_LED     = 13;
+constexpr uint8_t PIN_BUZZER  = 2; // Buzzer'ın bağlı olduğu pin (2)
+constexpr uint8_t PIN_LED     = 13; // Mavi LED'in bağlı olduğu pin (13)
 
-// Bulut Board PCB üzerindeki 4 buton (ortak Makey pinleri)
-constexpr uint8_t BTN_PINLER[4]  = {A0, A3, A2, A1};
-constexpr uint16_t NOTALAR[4]    = {262, 294, 330, 392}; // Do, Re, Mi, Sol
-const char* const BTN_ISIM[4]    = {"YESIL (DO)", "SARI (RE)", "KIRMIZI (MI)", "MAVI (SOL)"};
+constexpr uint8_t BTN_PINLER[4]  = {A0, A3, A2, A1}; // 4 butonun pinleri: Yeşil, Sarı, Kırmızı, Mavi
+constexpr uint16_t NOTALAR[4]    = {262, 294, 330, 392}; // Her butona düşen nota: Do, Re, Mi, Sol
+const char* const BTN_ISIM[4]    = {"YESIL (DO)", "SARI (RE)", "KIRMIZI (MI)", "MAVI (SOL)"}; // Ekranda yazacak isimler
 
-// Bazı kart revizyonlarında buton basılıyken LOW, bazılarında HIGH olabilir.
-// 00-donanim-testi ile doğruladıysanız gerekirse true yapın.
-constexpr bool BASILI_SEVIYE = LOW;
+constexpr bool BASILI_SEVIYE = LOW; // INPUT_PULLUP kullandığımız için butona basınca pin LOW (0) olur
 
-// Debounce (buton arkı önleme) değişkenleri
-bool sonDurum[4]              = {false, false, false, false};
-bool kararliDurum[4]          = {false, false, false, false};
-unsigned long sonDegisimMs[4] = {0, 0, 0, 0};
-constexpr unsigned long DEBOUNCE_MS = 25;
+bool sonDurum[4]              = {false, false, false, false}; // Her butonun bir önceki anlık okuması
+bool kararliDurum[4]          = {false, false, false, false}; // Titremesi temizlenmiş gerçek (kararlı) durumu
+unsigned long sonDegisimMs[4] = {0, 0, 0, 0}; // Her butonun en son ne zaman değiştiğini tutan saatler
+constexpr unsigned long DEBOUNCE_MS = 25; // Düğme 25 ms sabit kalırsa "gerçekten basıldı" say
 
-unsigned long toplamBasma = 0;
+unsigned long toplamBasma = 0; // Toplam kaç kez butona basıldığını sayan kutu
 
-void setup() {
-  Serial.begin(9600);
-  pinMode(PIN_LED, OUTPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
+void setup() { // Kart açılınca 1 kere çalışır
+  Serial.begin(9600); // Bilgisayarla 9600 hızında yazışmayı başlat
+  pinMode(PIN_LED, OUTPUT); // Mavi LED'i çıkış yap
+  pinMode(PIN_BUZZER, OUTPUT); // Buzzer'ı çıkış yap
 
-  // INPUT_PULLUP ile iç direnç aktif edilir -> buton boştayken HIGH (1), basılıyken LOW (0)
-  for (int i = 0; i < 4; i++) {
-    pinMode(BTN_PINLER[i], INPUT_PULLUP);
-  }
+  for (int i = 0; i < 4; i++) { // 0, 1, 2, 3 -> 4 buton için tek tek dön
+    pinMode(BTN_PINLER[i], INPUT_PULLUP); // Her butonu iç yay dirençli giriş olarak ayarla
+  } // for döngüsü biter
 
-  Serial.println(F("Ders 03: 4 Butonlu Mini Piyano hazir!"));
-  Serial.println(F("Yesil=DO, Sari=RE, Kirmizi=MI, Mavi=SOL"));
-}
+  Serial.println(F("Ders 03: 4 Butonlu Mini Piyano hazir!")); // Açılış mesajını yaz
+  Serial.println(F("Yesil=DO, Sari=RE, Kirmizi=MI, Mavi=SOL")); // Hangi rengin hangi nota olduğunu göster
+} // setup() biter
 
-void loop() {
-  int calanIndeks = -1;
-  unsigned long simdi = millis();
+void loop() { // Sürekli tekrar eder
+  int calanIndeks = -1; // Şu an hiçbir tuş çalmıyorsa -1 olarak tut
+  unsigned long simdi = millis(); // Kartın kol saatinden şu anki milisaniyeyi oku
 
-  for (int i = 0; i < 4; i++) {
-    bool anlikBasili = (digitalRead(BTN_PINLER[i]) == BASILI_SEVIYE);
+  for (int i = 0; i < 4; i++) { // 4 butonun hepsini sırayla kontrol et
+    bool anlikBasili = (digitalRead(BTN_PINLER[i]) == BASILI_SEVIYE); // Bu buton şu an basılı mı? (true/false)
 
-    // Ham okuma değiştiyse debounce zamanlayıcısını sıfırla
-    if (anlikBasili != sonDurum[i]) {
-      sonDegisimMs[i] = simdi;
-      sonDurum[i] = anlikBasili;
-    }
+    if (anlikBasili != sonDurum[i]) { // Butonun okuması bir öncekinden farklıysa (titredi veya basıldı)...
+      sonDegisimMs[i] = simdi; // ...kronometreyi sıfırla (25 ms yeniden başlasın)
+      sonDurum[i] = anlikBasili; // ...yeni anlık durumu hafızaya yaz
+    } // if bloğu biter
 
-    // Yeterli süre (25 ms) kararlı kaldıysa yeni durumu kabul et
-    if ((simdi - sonDegisimMs[i]) >= DEBOUNCE_MS && anlikBasili != kararliDurum[i]) {
-      kararliDurum[i] = anlikBasili;
+    if ((simdi - sonDegisimMs[i]) >= DEBOUNCE_MS && anlikBasili != kararliDurum[i]) { // 25 ms sabit kaldıysa ve durum gerçekten değiştiyse...
+      kararliDurum[i] = anlikBasili; // ...yeni kararlı durumu kabul et!
 
-      if (kararliDurum[i]) {
-        toplamBasma++;
-        Serial.print(F("Basildi: "));
-        Serial.print(BTN_ISIM[i]);
-        Serial.print(F(" | Toplam: "));
-        Serial.println(toplamBasma);
-      }
-    }
+      if (kararliDurum[i]) { // Eğer bu değişim "bırakma" değil "basma" ise...
+        toplamBasma++; // ...toplam basış sayısını 1 artır
+        Serial.print(F("Basildi: ")); // "Basildi: " yaz
+        Serial.print(BTN_ISIM[i]); // Hangi renk butona basıldığını yaz
+        Serial.print(F(" | Toplam: ")); // " | Toplam: " yaz
+        Serial.println(toplamBasma); // Güncel sayacı yazıp alt satıra geç
+      } // iç if bloğu biter
+    } // debounce if bloğu biter
 
-    if (kararliDurum[i]) {
-      calanIndeks = i;
-    }
-  }
+    if (kararliDurum[i]) { // Eğer bu buton şu an basılı tutuluyorsa...
+      calanIndeks = i; // ...çalacak notanın sırasını kaydet
+    } // if bloğu biter
+  } // 4 butonluk for döngüsü biter
 
-  // En az bir tuş basılıysa ilgili notayı çal ve LED'i yak
-  if (calanIndeks >= 0) {
-    tone(PIN_BUZZER, NOTALAR[calanIndeks]);
-    digitalWrite(PIN_LED, HIGH);
-  } else {
-    noTone(PIN_BUZZER);
-    digitalWrite(PIN_LED, LOW);
-  }
-}
+  if (calanIndeks >= 0) { // En az bir tuşa basılıyorsa...
+    tone(PIN_BUZZER, NOTALAR[calanIndeks]); // ...o tuşun notasını çal
+    digitalWrite(PIN_LED, HIGH); // ...Mavi LED'i yak!
+  } else { // Hiçbir tuşa basılmıyorsa...
+    noTone(PIN_BUZZER); // ...buzzer'ı sustur
+    digitalWrite(PIN_LED, LOW); // ...Mavi LED'i söndür
+  } // if/else bloğu biter
+} // loop() biter
 ```
+
+## 🔎 Satır Satır Kod Rehberi (Hiçbir Satır Atlanmadı — `52` Satır!)
+
+Aşağıdaki tabloda koddaki **her bir satırın** sade Türkçesi sırasıyla yazılıdır. Takıldığın bir kelime olursa [🧸 Çocuk Sözlüğü](../docs/COCUKLAR_ICIN_SOZLUK.md) ve kırmızı hata çıkarsa [🧯 Kırmızı Yazı Çevirmeni](../docs/EKRAN_VE_HATA_MESAJLARI.md) sayfasına bakabilirsin!
+
+| Satır | Kod | Bu Satır Ne Yapıyor? |
+| ---: | --- | --- |
+| `8` | `constexpr uint8_t PIN_BUZZER  = 2;` | Buzzer'ın bağlı olduğu pin (2) |
+| `9` | `constexpr uint8_t PIN_LED     = 13;` | Mavi LED'in bağlı olduğu pin (13) |
+| `11` | `constexpr uint8_t BTN_PINLER[4]  = {A0, A3, A2, A1};` | 4 butonun pinleri: Yeşil, Sarı, Kırmızı, Mavi |
+| `12` | `constexpr uint16_t NOTALAR[4]    = {262, 294, 330, 392};` | Her butona düşen nota: Do, Re, Mi, Sol |
+| `13` | `const char* const BTN_ISIM[4]    = {"YESIL (DO)", "SARI (RE)", "KIRMIZI (MI)", "MAVI (SOL)"};` | Ekranda yazacak isimler |
+| `15` | `constexpr bool BASILI_SEVIYE = LOW;` | INPUT_PULLUP kullandığımız için butona basınca pin LOW (0) olur |
+| `17` | `bool sonDurum[4]              = {false, false, false, false};` | Her butonun bir önceki anlık okuması |
+| `18` | `bool kararliDurum[4]          = {false, false, false, false};` | Titremesi temizlenmiş gerçek (kararlı) durumu |
+| `19` | `unsigned long sonDegisimMs[4] = {0, 0, 0, 0};` | Her butonun en son ne zaman değiştiğini tutan saatler |
+| `20` | `constexpr unsigned long DEBOUNCE_MS = 25;` | Düğme 25 ms sabit kalırsa "gerçekten basıldı" say |
+| `22` | `unsigned long toplamBasma = 0;` | Toplam kaç kez butona basıldığını sayan kutu |
+| `24` | `void setup() {` | Kart açılınca 1 kere çalışır |
+| `25` | `Serial.begin(9600);` | Bilgisayarla 9600 hızında yazışmayı başlat |
+| `26` | `pinMode(PIN_LED, OUTPUT);` | Mavi LED'i çıkış yap |
+| `27` | `pinMode(PIN_BUZZER, OUTPUT);` | Buzzer'ı çıkış yap |
+| `29` | `for (int i = 0; i < 4; i++) {` | 0, 1, 2, 3 -> 4 buton için tek tek dön |
+| `30` | `pinMode(BTN_PINLER[i], INPUT_PULLUP);` | Her butonu iç yay dirençli giriş olarak ayarla |
+| `31` | `}` | for döngüsü biter |
+| `33` | `Serial.println(F("Ders 03: 4 Butonlu Mini Piyano hazir!"));` | Açılış mesajını yaz |
+| `34` | `Serial.println(F("Yesil=DO, Sari=RE, Kirmizi=MI, Mavi=SOL"));` | Hangi rengin hangi nota olduğunu göster |
+| `35` | `}` | setup() biter |
+| `37` | `void loop() {` | Sürekli tekrar eder |
+| `38` | `int calanIndeks = -1;` | Şu an hiçbir tuş çalmıyorsa -1 olarak tut |
+| `39` | `unsigned long simdi = millis();` | Kartın kol saatinden şu anki milisaniyeyi oku |
+| `41` | `for (int i = 0; i < 4; i++) {` | 4 butonun hepsini sırayla kontrol et |
+| `42` | `bool anlikBasili = (digitalRead(BTN_PINLER[i]) == BASILI_SEVIYE);` | Bu buton şu an basılı mı? (true/false) |
+| `44` | `if (anlikBasili != sonDurum[i]) {` | Butonun okuması bir öncekinden farklıysa (titredi veya basıldı)... |
+| `45` | `sonDegisimMs[i] = simdi;` | ...kronometreyi sıfırla (25 ms yeniden başlasın) |
+| `46` | `sonDurum[i] = anlikBasili;` | ...yeni anlık durumu hafızaya yaz |
+| `47` | `}` | if bloğu biter |
+| `49` | `if ((simdi - sonDegisimMs[i]) >= DEBOUNCE_MS && anlikBasili != kararliDurum[i]) {` | 25 ms sabit kaldıysa ve durum gerçekten değiştiyse... |
+| `50` | `kararliDurum[i] = anlikBasili;` | ...yeni kararlı durumu kabul et! |
+| `52` | `if (kararliDurum[i]) {` | Eğer bu değişim "bırakma" değil "basma" ise... |
+| `53` | `toplamBasma++;` | ...toplam basış sayısını 1 artır |
+| `54` | `Serial.print(F("Basildi: "));` | "Basildi: " yaz |
+| `55` | `Serial.print(BTN_ISIM[i]);` | Hangi renk butona basıldığını yaz |
+| `56` | `Serial.print(F(" \| Toplam: "));` | " \| Toplam: " yaz |
+| `57` | `Serial.println(toplamBasma);` | Güncel sayacı yazıp alt satıra geç |
+| `58` | `}` | iç if bloğu biter |
+| `59` | `}` | debounce if bloğu biter |
+| `61` | `if (kararliDurum[i]) {` | Eğer bu buton şu an basılı tutuluyorsa... |
+| `62` | `calanIndeks = i;` | ...çalacak notanın sırasını kaydet |
+| `63` | `}` | if bloğu biter |
+| `64` | `}` | 4 butonluk for döngüsü biter |
+| `66` | `if (calanIndeks >= 0) {` | En az bir tuşa basılıyorsa... |
+| `67` | `tone(PIN_BUZZER, NOTALAR[calanIndeks]);` | ...o tuşun notasını çal |
+| `68` | `digitalWrite(PIN_LED, HIGH);` | ...Mavi LED'i yak! |
+| `69` | `} else {` | Hiçbir tuşa basılmıyorsa... |
+| `70` | `noTone(PIN_BUZZER);` | ...buzzer'ı sustur |
+| `71` | `digitalWrite(PIN_LED, LOW);` | ...Mavi LED'i söndür |
+| `72` | `}` | if/else bloğu biter |
+| `73` | `}` | loop() biter |
+
+> 🏅 **İpucu:** Bu projeyi kartına yükleyip çalıştırdıysan [Rozet ve İlerleme Kartı](../docs/ROZET_VE_ILERLEME_KARTI.md) üzerinden rozetini işaretlemeyi unutma!
 
 ## 🖥️ Beklenen Seri Monitör Çıktısı (`9600 baud`)
 

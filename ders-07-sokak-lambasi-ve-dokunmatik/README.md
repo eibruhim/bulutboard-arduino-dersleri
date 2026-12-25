@@ -38,7 +38,7 @@
 - `(aktifKademe + 1) % 4`: Modülüs aritmetiğiyle `0 → 1 → 2 → 3 → 0` döngüsünü tek satırda kurar.
 - Yumuşak geçiş (`fade`): `mevcutPwm` hedefe her `5 ms`'de `1` adım yaklaşarak gözü yormayan açılış/kapanış sağlar.
 
-## 💻 Tam Arduino Kodu
+## 💻 Tam Arduino Kodu (Her Satırı Açıklamalı!)
 
 📄 Doğrudan dosya: [ders-07-sokak-lambasi-ve-dokunmatik.ino](ders-07-sokak-lambasi-ve-dokunmatik.ino)
 
@@ -46,72 +46,108 @@
 /**
  * Ders 07 — Dokunmatik Bulutcuk ile Sokak Lambası ve PWM Dimmer
  *
- * Dokunmatik Bulutcuk sensörüne her dokunduğunuzda (yükselen kenar algılama)
- * Sokak Lambası Bulutcuk 4 kademe arasında geçiş yapar:
- *   Kademe 0: KAPALI      (PWM = 0)
- *   Kademe 1: LOŞ / GECE  (PWM = 45)
- *   Kademe 2: ORTA        (PWM = 130)
- *   Kademe 3: TAM PARLAK  (PWM = 255)
- *
- * Bağlantılar:
- *  - Dokunmatik Bulutcuk    -> Port A (Yeşil, D4)
- *  - Sokak Lambası Bulutcuk -> Port D (Sarı,  D5 - PWM destekli)
+ * Dokunmatik sensöre her dokunuşta sokak lambası 4 parlaklık kademesi
+ * arasında yumuşakça geçiş yapar: Kapalı -> Loş -> Orta -> Tam -> Kapalı.
  */
 
-constexpr uint8_t PIN_DOKUNMATIK   = 4;  // Port A (Yeşil, D4)
-constexpr uint8_t PIN_SOKAK_LAMBA  = 5;  // Port D (Sarı,  D5~ PWM)
-constexpr uint8_t PIN_LED_MAVI     = 13;
+constexpr uint8_t PIN_DOKUNMATIK   = 4; // Dokunmatik Bulutcuk pini (Port A = 4)
+constexpr uint8_t PIN_SOKAK_LAMBA  = 5; // Sokak Lambası Bulutcuk pini (Port D = 5, PWM destekli)
+constexpr uint8_t PIN_LED_MAVI     = 13; // Kart üzerindeki Mavi LED pini (13)
 
-// Kademelerin PWM parlaklık değerleri (0 - 255)
-constexpr uint8_t KADEMELER[4]     = {0, 45, 130, 255};
-const char* const KADEME_ADLARI[4] = {"KAPALI", "LOS (%18)", "ORTA (%51)", "TAM (%100)"};
+constexpr uint8_t KADEMELER[4]     = {0, 45, 130, 255}; // 4 parlaklık seviyesi (0=kapalı, 255=en parlak)
+const char* const KADEME_ADLARI[4] = {"KAPALI", "LOS (%18)", "ORTA (%51)", "TAM (%100)"}; // Kademelerin isimleri
 
-uint8_t aktifKademe = 0;
-uint8_t mevcutPwm = 0;
-bool oncekiDokunma = false;
-unsigned long sonKademeDegisimMs = 0;
+uint8_t aktifKademe = 0; // Şu an seçili olan kademe (başta 0 = KAPALI)
+uint8_t mevcutPwm = 0; // Lambanın o anki yumuşak parlaklık değeri
+bool oncekiDokunma = false; // Bir önceki turda dokunuluyor muydu? (kenar algılama için)
+unsigned long sonKademeDegisimMs = 0; // En son ne zaman kademe değiştirdiğimizi tutar
 
-void setup() {
-  Serial.begin(9600);
-  pinMode(PIN_DOKUNMATIK, INPUT);
-  pinMode(PIN_SOKAK_LAMBA, OUTPUT);
-  pinMode(PIN_LED_MAVI, OUTPUT);
+void setup() { // Kart açılınca 1 kere çalışır
+  Serial.begin(9600); // Bilgisayarla 9600 hızında yazışmayı başlat
+  pinMode(PIN_DOKUNMATIK, INPUT); // Dokunmatik sensör pinini giriş yap
+  pinMode(PIN_SOKAK_LAMBA, OUTPUT); // Sokak lambası pinini çıkış yap
+  pinMode(PIN_LED_MAVI, OUTPUT); // Mavi LED pinini çıkış yap
 
-  analogWrite(PIN_SOKAK_LAMBA, 0);
-  Serial.println(F("Ders 07: Dokunmatik PWM Sokak Lambasi hazir!"));
-  Serial.println(F("Her dokunusta parlaklik degisir: Kapali -> Los -> Orta -> Tam"));
-}
+  analogWrite(PIN_SOKAK_LAMBA, 0); // Başlangıçta lambayı tamamen kapalı tut
+  Serial.println(F("Ders 07: Dokunmatik PWM Sokak Lambasi hazir!")); // Açılış mesajı
+  Serial.println(F("Her dokunusta parlaklik degisir: Kapali -> Los -> Orta -> Tam")); // Talimat yaz
+} // setup() biter
 
-void loop() {
-  bool simdiDokunma = (digitalRead(PIN_DOKUNMATIK) == HIGH);
+void loop() { // Sürekli tekrar eder
+  bool simdiDokunma = (digitalRead(PIN_DOKUNMATIK) == HIGH); // Sensöre şu an dokunuluyor mu?
 
-  // Yükselen kenar (false -> true): parmağı basılı tutsanız bile tek dokunuş sayar!
-  if (simdiDokunma && !oncekiDokunma && (millis() - sonKademeDegisimMs >= 180)) {
-    sonKademeDegisimMs = millis();
-    aktifKademe = (aktifKademe + 1) % 4;
+  if (simdiDokunma && !oncekiDokunma && (millis() - sonKademeDegisimMs >= 180)) { // Sadece ilk dokunuş anında (yükselen kenar) çalış!
+    sonKademeDegisimMs = millis(); // Son değişim saatini kaydet
+    aktifKademe = (aktifKademe + 1) % 4; // Kademeyi 1 artır; 4 olunca 0'a sar
 
-    Serial.print(F("Kademe: "));
-    Serial.print(aktifKademe);
-    Serial.print(F(" -> "));
-    Serial.print(KADEME_ADLARI[aktifKademe]);
-    Serial.print(F(" (PWM="));
-    Serial.print(KADEMELER[aktifKademe]);
-    Serial.println(')');
-  }
-  oncekiDokunma = simdiDokunma;
+    Serial.print(F("Kademe: ")); // "Kademe: " yaz
+    Serial.print(aktifKademe); // Kademe numarasını yaz
+    Serial.print(F(" -> ")); // Ok işareti çiz
+    Serial.print(KADEME_ADLARI[aktifKademe]); // Kademenin Türkçe adını yaz
+    Serial.print(F(" (PWM=")); // PWM etiketini yaz
+    Serial.print(KADEMELER[aktifKademe]); // Parlaklık sayısını yaz
+    Serial.println(')'); // Parantezi kapatıp alt satıra geç
+  } // dokunma if bloğu biter
+  oncekiDokunma = simdiDokunma; // Bu turun dokunma bilgisini bir sonraki tur için sakla
 
-  // Dahili mavi LED dokunma anını anlık göstersin
-  digitalWrite(PIN_LED_MAVI, simdiDokunma ? HIGH : LOW);
+  digitalWrite(PIN_LED_MAVI, simdiDokunma ? HIGH : LOW); // Dokunulduğu sürece Mavi LED'i yak
 
-  // Yumuşak parlaklık geçişi (fade) — gözü yormaz!
-  uint8_t hedefPwm = KADEMELER[aktifKademe];
-  if (mevcutPwm < hedefPwm) mevcutPwm++;
-  else if (mevcutPwm > hedefPwm) mevcutPwm--;
+  uint8_t hedefPwm = KADEMELER[aktifKademe]; // Ulaşmak istediğimiz parlaklık hedefi
+  if (mevcutPwm < hedefPwm) mevcutPwm++; // Daha sönükse parlaklığı 1 artır
+  else if (mevcutPwm > hedefPwm) mevcutPwm--; // Daha parlaksa parlaklığı 1 azalt
 
-  analogWrite(PIN_SOKAK_LAMBA, mevcutPwm);
-  delay(5);
-}
+  analogWrite(PIN_SOKAK_LAMBA, mevcutPwm); // Yeni yumuşak parlaklığı lambaya uygula
+  delay(5); // Her adım arası 5 ms bekle ki geçiş gözü yormadan yumuşak olsun
+} // loop() biter
 ```
+
+## 🔎 Satır Satır Kod Rehberi (Hiçbir Satır Atlanmadı — `39` Satır!)
+
+Aşağıdaki tabloda koddaki **her bir satırın** sade Türkçesi sırasıyla yazılıdır. Takıldığın bir kelime olursa [🧸 Çocuk Sözlüğü](../docs/COCUKLAR_ICIN_SOZLUK.md) ve kırmızı hata çıkarsa [🧯 Kırmızı Yazı Çevirmeni](../docs/EKRAN_VE_HATA_MESAJLARI.md) sayfasına bakabilirsin!
+
+| Satır | Kod | Bu Satır Ne Yapıyor? |
+| ---: | --- | --- |
+| `8` | `constexpr uint8_t PIN_DOKUNMATIK   = 4;` | Dokunmatik Bulutcuk pini (Port A = 4) |
+| `9` | `constexpr uint8_t PIN_SOKAK_LAMBA  = 5;` | Sokak Lambası Bulutcuk pini (Port D = 5, PWM destekli) |
+| `10` | `constexpr uint8_t PIN_LED_MAVI     = 13;` | Kart üzerindeki Mavi LED pini (13) |
+| `12` | `constexpr uint8_t KADEMELER[4]     = {0, 45, 130, 255};` | 4 parlaklık seviyesi (0=kapalı, 255=en parlak) |
+| `13` | `const char* const KADEME_ADLARI[4] = {"KAPALI", "LOS (%18)", "ORTA (%51)", "TAM (%100)"};` | Kademelerin isimleri |
+| `15` | `uint8_t aktifKademe = 0;` | Şu an seçili olan kademe (başta 0 = KAPALI) |
+| `16` | `uint8_t mevcutPwm = 0;` | Lambanın o anki yumuşak parlaklık değeri |
+| `17` | `bool oncekiDokunma = false;` | Bir önceki turda dokunuluyor muydu? (kenar algılama için) |
+| `18` | `unsigned long sonKademeDegisimMs = 0;` | En son ne zaman kademe değiştirdiğimizi tutar |
+| `20` | `void setup() {` | Kart açılınca 1 kere çalışır |
+| `21` | `Serial.begin(9600);` | Bilgisayarla 9600 hızında yazışmayı başlat |
+| `22` | `pinMode(PIN_DOKUNMATIK, INPUT);` | Dokunmatik sensör pinini giriş yap |
+| `23` | `pinMode(PIN_SOKAK_LAMBA, OUTPUT);` | Sokak lambası pinini çıkış yap |
+| `24` | `pinMode(PIN_LED_MAVI, OUTPUT);` | Mavi LED pinini çıkış yap |
+| `26` | `analogWrite(PIN_SOKAK_LAMBA, 0);` | Başlangıçta lambayı tamamen kapalı tut |
+| `27` | `Serial.println(F("Ders 07: Dokunmatik PWM Sokak Lambasi hazir!"));` | Açılış mesajı |
+| `28` | `Serial.println(F("Her dokunusta parlaklik degisir: Kapali -> Los -> Orta -> Tam"));` | Talimat yaz |
+| `29` | `}` | setup() biter |
+| `31` | `void loop() {` | Sürekli tekrar eder |
+| `32` | `bool simdiDokunma = (digitalRead(PIN_DOKUNMATIK) == HIGH);` | Sensöre şu an dokunuluyor mu? |
+| `34` | `if (simdiDokunma && !oncekiDokunma && (millis() - sonKademeDegisimMs >= 180)) {` | Sadece ilk dokunuş anında (yükselen kenar) çalış! |
+| `35` | `sonKademeDegisimMs = millis();` | Son değişim saatini kaydet |
+| `36` | `aktifKademe = (aktifKademe + 1) % 4;` | Kademeyi 1 artır; 4 olunca 0'a sar |
+| `38` | `Serial.print(F("Kademe: "));` | "Kademe: " yaz |
+| `39` | `Serial.print(aktifKademe);` | Kademe numarasını yaz |
+| `40` | `Serial.print(F(" -> "));` | Ok işareti çiz |
+| `41` | `Serial.print(KADEME_ADLARI[aktifKademe]);` | Kademenin Türkçe adını yaz |
+| `42` | `Serial.print(F(" (PWM="));` | PWM etiketini yaz |
+| `43` | `Serial.print(KADEMELER[aktifKademe]);` | Parlaklık sayısını yaz |
+| `44` | `Serial.println(')');` | Parantezi kapatıp alt satıra geç |
+| `45` | `}` | dokunma if bloğu biter |
+| `46` | `oncekiDokunma = simdiDokunma;` | Bu turun dokunma bilgisini bir sonraki tur için sakla |
+| `48` | `digitalWrite(PIN_LED_MAVI, simdiDokunma ? HIGH : LOW);` | Dokunulduğu sürece Mavi LED'i yak |
+| `50` | `uint8_t hedefPwm = KADEMELER[aktifKademe];` | Ulaşmak istediğimiz parlaklık hedefi |
+| `51` | `if (mevcutPwm < hedefPwm) mevcutPwm++;` | Daha sönükse parlaklığı 1 artır |
+| `52` | `else if (mevcutPwm > hedefPwm) mevcutPwm--;` | Daha parlaksa parlaklığı 1 azalt |
+| `54` | `analogWrite(PIN_SOKAK_LAMBA, mevcutPwm);` | Yeni yumuşak parlaklığı lambaya uygula |
+| `55` | `delay(5);` | Her adım arası 5 ms bekle ki geçiş gözü yormadan yumuşak olsun |
+| `56` | `}` | loop() biter |
+
+> 🏅 **İpucu:** Bu projeyi kartına yükleyip çalıştırdıysan [Rozet ve İlerleme Kartı](../docs/ROZET_VE_ILERLEME_KARTI.md) üzerinden rozetini işaretlemeyi unutma!
 
 ## 🖥️ Beklenen Seri Monitör Çıktısı (`9600 baud`)
 

@@ -37,7 +37,7 @@
 - `constrain(map(...), 0, 255)`: PWM sınırlarını taşmaya karşı garanti altına alır.
 - `Serial.print('\t')`: Sekme (`TAB`) ayırıcılı çıktı sayesinde **Arduino Serial Plotter**'da 3 canlı eğri aynı anda çizilir!
 
-## 💻 Tam Arduino Kodu
+## 💻 Tam Arduino Kodu (Her Satırı Açıklamalı!)
 
 📄 Doğrudan dosya: [ders-08-potansiyometre-ve-pwm.ino](ders-08-potansiyometre-ve-pwm.ino)
 
@@ -45,77 +45,112 @@
 /**
  * Ders 08 — Potansiyometre (POT) ile Parlaklık, Renk ve Ses Kontrolü
  *
- * Potansiyometre Bulutcuk (Port B -> A6, YALNIZCA ANALOG!) çevrildikçe:
- *  - Sokak Lambası (Port D -> D5~) parlaklığı 0..255 arası değişir
- *  - Rengarenk Bulutcuk (Port E -> D6) sıcak soğuk renk spektrumunda döner
- *  - Seri Çizici (Serial Plotter) üzerinden ham ADC ve voltaj izlenir
- *  - Yeşil butona (A0) basılı tutarken POT frekansı değiştirerek "teremin" sesi üretir!
- *
- * Bağlantılar:
- *  - Potansiyometre Bulutcuk -> Port B (Mavi, A6 — yalnızca analogRead!)
- *  - Sokak Lambası Bulutcuk  -> Port D (Sarı, D5~ PWM)
- *  - Rengarenk Bulutcuk      -> Port E (Mor,  D6)
+ * Çevirmeli potansiyometre düğmesini çevirdikçe sokak lambası parlaklığı,
+ * Rengarenk halkanın rengi ve (yeşil butona basınca) buzzer sesi değişir!
  */
 
-#include <Adafruit_NeoPixel.h>
+#include <Adafruit_NeoPixel.h> // Rengarenk halkayı süren kütüphaneyi ekle
 
-constexpr uint8_t PIN_POT         = A6; // Port B analog pini (DİKKAT: sadece analogRead!)
-constexpr uint8_t PIN_SOKAK_LAMBA = 5;  // Port D (Sarı, D5~ PWM)
-constexpr uint8_t PIN_RENGARENK   = 6;  // Port E (Mor,  D6)
-constexpr uint8_t PIN_BUZZER      = 2;
-constexpr uint8_t PIN_SES_BTN     = A0; // Yeşil buton: basılı tut -> ses üret
+constexpr uint8_t PIN_POT         = A6; // Potansiyometre pini (Port B = A6, sadece analog!)
+constexpr uint8_t PIN_SOKAK_LAMBA = 5; // Sokak lambası pini (Port D = D5, PWM destekli)
+constexpr uint8_t PIN_RENGARENK   = 6; // Rengarenk Bulutcuk pini (Port E = D6)
+constexpr uint8_t PIN_BUZZER      = 2; // Buzzer pini (2)
+constexpr uint8_t PIN_SES_BTN     = A0; // Yeşil buton: basılı tutunca ses çıkar (teremin!)
 
-Adafruit_NeoPixel halka(4, PIN_RENGARENK, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel halka(4, PIN_RENGARENK, NEO_GRB + NEO_KHZ800); // 4 LED'li Rengarenk halkayı tanıt
 
-void setup() {
-  Serial.begin(9600);
-  pinMode(PIN_SOKAK_LAMBA, OUTPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
-  pinMode(PIN_SES_BTN, INPUT_PULLUP);
+void setup() { // Kart açılınca 1 kere çalışır
+  Serial.begin(9600); // Bilgisayarla 9600 hızında yazışmayı başlat
+  pinMode(PIN_SOKAK_LAMBA, OUTPUT); // Sokak lambası pinini çıkış yap
+  pinMode(PIN_BUZZER, OUTPUT); // Buzzer pinini çıkış yap
+  pinMode(PIN_SES_BTN, INPUT_PULLUP); // Yeşil butonu iç yay dirençli giriş yap
 
-  halka.begin();
-  halka.setBrightness(40);
+  halka.begin(); // Rengarenk halkayı başlat
+  halka.setBrightness(40); // USB dostu parlaklık: 40/255
 
-  Serial.println(F("ADC\tPWM\tVoltaj_mV"));
-}
+  Serial.println(F("ADC\tPWM\tVoltaj_mV")); // Serial Plotter için 3 sütun başlığı yaz
+} // setup() biter
 
-void loop() {
-  // 10-bit analog okuma: 0 .. 1023
-  int hamDeger = analogRead(PIN_POT);
+void loop() { // Sürekli tekrar eder
+  int hamDeger = analogRead(PIN_POT); // Potansiyometreyi 0 (sol uç) ile 1023 (sağ uç) arasında oku
 
-  // Voltaj hesabı (milivolt) ve PWM eşlemesi (0 .. 255)
-  long voltajMv = (long)hamDeger * 5000L / 1023L;
-  int pwmDeger  = constrain(map(hamDeger, 0, 1023, 0, 255), 0, 255);
+  long voltajMv = (long)hamDeger * 5000L / 1023L; // Okunan sayıyı milivolt cinsine (0-5000 mV) çevir
+  int pwmDeger  = constrain(map(hamDeger, 0, 1023, 0, 255), 0, 255); // 0-1023'ü 0-255 parlaklığa oranla ve sınırda tut
 
-  // 1) Sokak lambası parlaklığı
-  analogWrite(PIN_SOKAK_LAMBA, pwmDeger);
+  analogWrite(PIN_SOKAK_LAMBA, pwmDeger); // Sokak lambasını bu parlaklıkta yak
 
-  // 2) Rengarenk halka renk çemberi (mavi -> yeşil -> sarı -> kırmızı)
-  uint16_t hsvTon = map(hamDeger, 0, 1023, 43690, 0); // 43690=mavi, 0=kırmızı
-  uint32_t renk = halka.gamma32(halka.ColorHSV(hsvTon));
-  for (uint8_t i = 0; i < 4; i++) {
-    halka.setPixelColor(i, renk);
-  }
-  halka.show();
+  uint16_t hsvTon = map(hamDeger, 0, 1023, 43690, 0); // POT'u mavi (43690) -> kırmızı (0) renk tonuna çevir
+  uint32_t renk = halka.gamma32(halka.ColorHSV(hsvTon)); // Yumuşak ve canlı RGB rengi üret
+  for (uint8_t i = 0; i < 4; i++) { // Halkadaki 4 LED'in hepsi için dön
+    halka.setPixelColor(i, renk); // LED'e seçilen rengi ver
+  } // for döngüsü biter
+  halka.show(); // Renkleri halkaya gönder
 
-  // 3) Yeşil buton basılıysa potansiyometreyle ton üret (mini teremin)
-  if (digitalRead(PIN_SES_BTN) == LOW) {
-    int frekans = map(hamDeger, 0, 1023, 200, 1400);
-    tone(PIN_BUZZER, frekans);
-  } else {
-    noTone(PIN_BUZZER);
-  }
+  if (digitalRead(PIN_SES_BTN) == LOW) { // Yeşil buton basılı tutuluyorsa...
+    int frekans = map(hamDeger, 0, 1023, 200, 1400); // ...POT konumunu 200-1400 Hz ses notasına çevir
+    tone(PIN_BUZZER, frekans); // ...buzzer'dan o notayı çal!
+  } else { // Yeşil buton bırakıldıysa...
+    noTone(PIN_BUZZER); // ...sesi sustur
+  } // if/else bloğu biter
 
-  // Serial Plotter uyumlu çıktı
-  Serial.print(hamDeger);
-  Serial.print('\t');
-  Serial.print(pwmDeger);
-  Serial.print('\t');
-  Serial.println(voltajMv / 5); // Grafik ölçeğine sığsın diye /5
+  Serial.print(hamDeger); // Grafik 1. çizgi: ham ADC değeri
+  Serial.print('\t'); // Sütun ayırıcı sekme (TAB)
+  Serial.print(pwmDeger); // Grafik 2. çizgi: PWM parlaklık değeri
+  Serial.print('\t'); // Sütun ayırıcı sekme (TAB)
+  Serial.println(voltajMv / 5); // Grafik 3. çizgi: ölçeğe sığsın diye voltaj/5 ve alt satır
 
-  delay(40);
-}
+  delay(40); // Grafiğin rahat okunması için 40 ms bekle
+} // loop() biter
 ```
+
+## 🔎 Satır Satır Kod Rehberi (Hiçbir Satır Atlanmadı — `40` Satır!)
+
+Aşağıdaki tabloda koddaki **her bir satırın** sade Türkçesi sırasıyla yazılıdır. Takıldığın bir kelime olursa [🧸 Çocuk Sözlüğü](../docs/COCUKLAR_ICIN_SOZLUK.md) ve kırmızı hata çıkarsa [🧯 Kırmızı Yazı Çevirmeni](../docs/EKRAN_VE_HATA_MESAJLARI.md) sayfasına bakabilirsin!
+
+| Satır | Kod | Bu Satır Ne Yapıyor? |
+| ---: | --- | --- |
+| `8` | `#include <Adafruit_NeoPixel.h>` | Rengarenk halkayı süren kütüphaneyi ekle |
+| `10` | `constexpr uint8_t PIN_POT         = A6;` | Potansiyometre pini (Port B = A6, sadece analog!) |
+| `11` | `constexpr uint8_t PIN_SOKAK_LAMBA = 5;` | Sokak lambası pini (Port D = D5, PWM destekli) |
+| `12` | `constexpr uint8_t PIN_RENGARENK   = 6;` | Rengarenk Bulutcuk pini (Port E = D6) |
+| `13` | `constexpr uint8_t PIN_BUZZER      = 2;` | Buzzer pini (2) |
+| `14` | `constexpr uint8_t PIN_SES_BTN     = A0;` | Yeşil buton: basılı tutunca ses çıkar (teremin!) |
+| `16` | `Adafruit_NeoPixel halka(4, PIN_RENGARENK, NEO_GRB + NEO_KHZ800);` | 4 LED'li Rengarenk halkayı tanıt |
+| `18` | `void setup() {` | Kart açılınca 1 kere çalışır |
+| `19` | `Serial.begin(9600);` | Bilgisayarla 9600 hızında yazışmayı başlat |
+| `20` | `pinMode(PIN_SOKAK_LAMBA, OUTPUT);` | Sokak lambası pinini çıkış yap |
+| `21` | `pinMode(PIN_BUZZER, OUTPUT);` | Buzzer pinini çıkış yap |
+| `22` | `pinMode(PIN_SES_BTN, INPUT_PULLUP);` | Yeşil butonu iç yay dirençli giriş yap |
+| `24` | `halka.begin();` | Rengarenk halkayı başlat |
+| `25` | `halka.setBrightness(40);` | USB dostu parlaklık: 40/255 |
+| `27` | `Serial.println(F("ADC\tPWM\tVoltaj_mV"));` | Serial Plotter için 3 sütun başlığı yaz |
+| `28` | `}` | setup() biter |
+| `30` | `void loop() {` | Sürekli tekrar eder |
+| `31` | `int hamDeger = analogRead(PIN_POT);` | Potansiyometreyi 0 (sol uç) ile 1023 (sağ uç) arasında oku |
+| `33` | `long voltajMv = (long)hamDeger * 5000L / 1023L;` | Okunan sayıyı milivolt cinsine (0-5000 mV) çevir |
+| `34` | `int pwmDeger  = constrain(map(hamDeger, 0, 1023, 0, 255), 0, 255);` | 0-1023'ü 0-255 parlaklığa oranla ve sınırda tut |
+| `36` | `analogWrite(PIN_SOKAK_LAMBA, pwmDeger);` | Sokak lambasını bu parlaklıkta yak |
+| `38` | `uint16_t hsvTon = map(hamDeger, 0, 1023, 43690, 0);` | POT'u mavi (43690) -> kırmızı (0) renk tonuna çevir |
+| `39` | `uint32_t renk = halka.gamma32(halka.ColorHSV(hsvTon));` | Yumuşak ve canlı RGB rengi üret |
+| `40` | `for (uint8_t i = 0; i < 4; i++) {` | Halkadaki 4 LED'in hepsi için dön |
+| `41` | `halka.setPixelColor(i, renk);` | LED'e seçilen rengi ver |
+| `42` | `}` | for döngüsü biter |
+| `43` | `halka.show();` | Renkleri halkaya gönder |
+| `45` | `if (digitalRead(PIN_SES_BTN) == LOW) {` | Yeşil buton basılı tutuluyorsa... |
+| `46` | `int frekans = map(hamDeger, 0, 1023, 200, 1400);` | ...POT konumunu 200-1400 Hz ses notasına çevir |
+| `47` | `tone(PIN_BUZZER, frekans);` | ...buzzer'dan o notayı çal! |
+| `48` | `} else {` | Yeşil buton bırakıldıysa... |
+| `49` | `noTone(PIN_BUZZER);` | ...sesi sustur |
+| `50` | `}` | if/else bloğu biter |
+| `52` | `Serial.print(hamDeger);` | Grafik 1. çizgi: ham ADC değeri |
+| `53` | `Serial.print('\t');` | Sütun ayırıcı sekme (TAB) |
+| `54` | `Serial.print(pwmDeger);` | Grafik 2. çizgi: PWM parlaklık değeri |
+| `55` | `Serial.print('\t');` | Sütun ayırıcı sekme (TAB) |
+| `56` | `Serial.println(voltajMv / 5);` | Grafik 3. çizgi: ölçeğe sığsın diye voltaj/5 ve alt satır |
+| `58` | `delay(40);` | Grafiğin rahat okunması için 40 ms bekle |
+| `59` | `}` | loop() biter |
+
+> 🏅 **İpucu:** Bu projeyi kartına yükleyip çalıştırdıysan [Rozet ve İlerleme Kartı](../docs/ROZET_VE_ILERLEME_KARTI.md) üzerinden rozetini işaretlemeyi unutma!
 
 ## 🖥️ Beklenen Seri Monitör Çıktısı (`9600 baud`)
 

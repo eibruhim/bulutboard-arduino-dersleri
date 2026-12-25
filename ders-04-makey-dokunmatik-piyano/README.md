@@ -43,7 +43,7 @@ Bulut Board'un alt kenarındaki **Makey dokunmatik pad'lerini**, timsah kablolar
 - En düşük `analogRead()` değerini seçmek: Birden fazla pad'e aynı anda hafif temas olsa bile en güçlü dokunulan notayı çalar.
 - `250 ms` aralıkla ham değerleri yazdırmak, ortamınıza göre `DOKUNMA_ESIGI`'ni kolayca ayarlamanızı sağlar.
 
-## 💻 Tam Arduino Kodu
+## 💻 Tam Arduino Kodu (Her Satırı Açıklamalı!)
 
 📄 Doğrudan dosya: [ders-04-makey-dokunmatik-piyano.ino](ders-04-makey-dokunmatik-piyano.ino)
 
@@ -51,85 +51,132 @@ Bulut Board'un alt kenarındaki **Makey dokunmatik pad'lerini**, timsah kablolar
 /**
  * Ders 04 — Makey Portları ve İletken Nesnelerle Dokunmatik Org
  *
- * Timsah (krokodil) kablolarla elma, muz, alüminyum folyo, metal kaşık veya
- * oyun hamuru gibi iletken nesneleri A0, A3, A2, A1 Makey pad'lerine bağlayın.
- * Bir elinizle GND pad'ine dokunup diğer elinizle nesnelere dokunduğunuzda
- * buzzer ilgili notayı çalar!
- *
- * NEDEN analogRead()?
- * İnsan vücudu ve meyveler yüksek dirençlidir (10 kOhm - 500 kOhm).
- * INPUT_PULLUP direnciyle (~35 kOhm) gerilim bölücü oluşturdukları için
- * pin voltajı 0 V'a tamamen inmeyebilir; digitalRead() dokunuşu kaçırabilir.
- * analogRead() küçük voltaj düşüşlerini bile güvenle yakalar!
+ * Timsah kablolarla meyve, kaşık, oyun hamuru veya kurşun kalem çizgisini
+ * A0, A3, A2, A1 Makey pad'lerine bağlayıp eğlenceli bir org yapar!
  */
 
-constexpr uint8_t PIN_BUZZER = 2;
-constexpr uint8_t PIN_LED    = 13;
+constexpr uint8_t PIN_BUZZER = 2; // Buzzer'ın bağlı olduğu pin (2)
+constexpr uint8_t PIN_LED    = 13; // Mavi LED'in bağlı olduğu pin (13)
 
-constexpr uint8_t MAKEY_PINLER[4] = {A0, A3, A2, A1};
-constexpr uint16_t NOTALAR[4]     = {262, 294, 330, 392}; // Do, Re, Mi, Sol
-const char* const ETIKET[4]       = {"DO (A0)", "RE (A3)", "MI (A2)", "SOL (A1)"};
+constexpr uint8_t MAKEY_PINLER[4] = {A0, A3, A2, A1}; // 4 dokunmatik Makey pad pini
+constexpr uint16_t NOTALAR[4]     = {262, 294, 330, 392}; // Do, Re, Mi, Sol frekansları
+const char* const ETIKET[4]       = {"DO (A0)", "RE (A3)", "MI (A2)", "SOL (A1)"}; // Seri Monitör'de görünecek isimler
 
-// Boşta okuma genellikle ~1000-1023 arasıdır.
-// Dokunma eşiği: bu değerin altına düşerse "DOKUNULDU" kabul edilir.
-// Çok hassas ise düşürün (ör. 800), algılamıyorsa yükseltin (ör. 975).
-constexpr int DOKUNMA_ESIGI = 930;
+constexpr int DOKUNMA_ESIGI = 930; // Değer bu sayının altına düşerse "dokunuldu!" kabul et
 
-unsigned long sonRaporMs = 0;
+unsigned long sonRaporMs = 0; // Seri Monitör'e en son ne zaman yazdığımızı tutar
 
-void setup() {
-  Serial.begin(9600);
-  pinMode(PIN_LED, OUTPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
+void setup() { // Kart açılınca 1 kere çalışır
+  Serial.begin(9600); // Bilgisayarla 9600 hızında yazışmayı başlat
+  pinMode(PIN_LED, OUTPUT); // Mavi LED'i çıkış yap
+  pinMode(PIN_BUZZER, OUTPUT); // Buzzer'ı çıkış yap
 
-  // İç pull-up dirençlerini aç -> gerilim bölücü oluşur
-  for (int i = 0; i < 4; i++) {
-    pinMode(MAKEY_PINLER[i], INPUT_PULLUP);
-  }
+  for (int i = 0; i < 4; i++) { // 4 Makey pad için tek tek dön
+    pinMode(MAKEY_PINLER[i], INPUT_PULLUP); // İç pull-up direncini aç (boşta ~1023 okunur)
+  } // for döngüsü biter
 
-  Serial.println(F("Ders 04: Makey Dokunmatik Org Hazir!"));
-  Serial.println(F("Bir elinizle GND pad'ine, digeriyle nesnelere dokunun."));
-  Serial.print(F("Aktif esik degeri: "));
-  Serial.println(DOKUNMA_ESIGI);
-}
+  Serial.println(F("Ders 04: Makey Dokunmatik Org Hazir!")); // Başlangıç mesajı yaz
+  Serial.println(F("Bir elinizle GND pad'ine, digeriyle nesnelere dokunun.")); // Kullanım talimatı ver
+  Serial.print(F("Aktif esik degeri: ")); // Eşik başlığını yaz
+  Serial.println(DOKUNMA_ESIGI); // Aktif eşik sayısını (930) yaz
+} // setup() biter
 
-void loop() {
-  int enDusukDeger = 1024;
-  int seciliPad = -1;
-  int okumalar[4];
+void loop() { // Sürekli tekrar eder
+  int enDusukDeger = 1024; // En güçlü dokunuşu bulmak için başlangıçta mümkün olan en büyük sayıyı koy
+  int seciliPad = -1; // Henüz hiçbir pad seçilmedi (-1)
+  int okumalar[4]; // 4 pad'in ölçülen sayılarını saklayacak liste
 
-  for (int i = 0; i < 4; i++) {
-    okumalar[i] = analogRead(MAKEY_PINLER[i]);
-    if (okumalar[i] < DOKUNMA_ESIGI && okumalar[i] < enDusukDeger) {
-      enDusukDeger = okumalar[i];
-      seciliPad = i;
-    }
-  }
+  for (int i = 0; i < 4; i++) { // 4 pad'in hepsini sırayla ölç
+    okumalar[i] = analogRead(MAKEY_PINLER[i]); // Pin voltajını 0-1023 arasında ölç (meyve dokunuşunu bile yakalar!)
+    if (okumalar[i] < DOKUNMA_ESIGI && okumalar[i] < enDusukDeger) { // Eşiğin altındaysa ve şimdiye kadarki en düşükse...
+      enDusukDeger = okumalar[i]; // ...en düşük değeri güncelle
+      seciliPad = i; // ...çalan pad olarak bunu seç
+    } // if bloğu biter
+  } // for döngüsü biter
 
-  if (seciliPad >= 0) {
-    tone(PIN_BUZZER, NOTALAR[seciliPad]);
-    digitalWrite(PIN_LED, HIGH);
-  } else {
-    noTone(PIN_BUZZER);
-    digitalWrite(PIN_LED, LOW);
-  }
+  if (seciliPad >= 0) { // Bir nesneye dokunuluyorsa...
+    tone(PIN_BUZZER, NOTALAR[seciliPad]); // ...o nesnenin notasını çal
+    digitalWrite(PIN_LED, HIGH); // ...Mavi LED'i yak!
+  } else { // Hiçbir şeye dokunulmuyorsa...
+    noTone(PIN_BUZZER); // ...buzzer'ı sustur
+    digitalWrite(PIN_LED, LOW); // ...Mavi LED'i söndür
+  } // if/else bloğu biter
 
-  // Kalibrasyon için her 250 ms'de ham analog değerleri yazdır
-  if (millis() - sonRaporMs >= 250) {
-    sonRaporMs = millis();
-    Serial.print(F("Ham[A0,A3,A2,A1]: "));
-    for (int i = 0; i < 4; i++) {
-      Serial.print(okumalar[i]);
-      if (i < 3) Serial.print('\t');
-    }
-    if (seciliPad >= 0) {
-      Serial.print(F("  --> "));
-      Serial.print(ETIKET[seciliPad]);
-    }
-    Serial.println();
-  }
-}
+  if (millis() - sonRaporMs >= 250) { // Her 250 ms'de bir ölçüm raporu yaz
+    sonRaporMs = millis(); // Zamanlayıcıyı güncelle
+    Serial.print(F("Ham[A0,A3,A2,A1]: ")); // Başlık yaz
+    for (int i = 0; i < 4; i++) { // 4 ölçümü yan yana yaz
+      Serial.print(okumalar[i]); // Pad'in sayısını yaz
+      if (i < 3) Serial.print('\t'); // Sonuncusu değilse araya sekme (boşluk) koy
+    } // for döngüsü biter
+    if (seciliPad >= 0) { // Eğer bir dokunuş varsa...
+      Serial.print(F("  --> ")); // ...ok işareti çiz
+      Serial.print(ETIKET[seciliPad]); // ...hangi notanın çaldığını yaz
+    } // if bloğu biter
+    Serial.println(); // Alt satıra geç
+  } // rapor if bloğu biter
+} // loop() biter
 ```
+
+## 🔎 Satır Satır Kod Rehberi (Hiçbir Satır Atlanmadı — `51` Satır!)
+
+Aşağıdaki tabloda koddaki **her bir satırın** sade Türkçesi sırasıyla yazılıdır. Takıldığın bir kelime olursa [🧸 Çocuk Sözlüğü](../docs/COCUKLAR_ICIN_SOZLUK.md) ve kırmızı hata çıkarsa [🧯 Kırmızı Yazı Çevirmeni](../docs/EKRAN_VE_HATA_MESAJLARI.md) sayfasına bakabilirsin!
+
+| Satır | Kod | Bu Satır Ne Yapıyor? |
+| ---: | --- | --- |
+| `8` | `constexpr uint8_t PIN_BUZZER = 2;` | Buzzer'ın bağlı olduğu pin (2) |
+| `9` | `constexpr uint8_t PIN_LED    = 13;` | Mavi LED'in bağlı olduğu pin (13) |
+| `11` | `constexpr uint8_t MAKEY_PINLER[4] = {A0, A3, A2, A1};` | 4 dokunmatik Makey pad pini |
+| `12` | `constexpr uint16_t NOTALAR[4]     = {262, 294, 330, 392};` | Do, Re, Mi, Sol frekansları |
+| `13` | `const char* const ETIKET[4]       = {"DO (A0)", "RE (A3)", "MI (A2)", "SOL (A1)"};` | Seri Monitör'de görünecek isimler |
+| `15` | `constexpr int DOKUNMA_ESIGI = 930;` | Değer bu sayının altına düşerse "dokunuldu!" kabul et |
+| `17` | `unsigned long sonRaporMs = 0;` | Seri Monitör'e en son ne zaman yazdığımızı tutar |
+| `19` | `void setup() {` | Kart açılınca 1 kere çalışır |
+| `20` | `Serial.begin(9600);` | Bilgisayarla 9600 hızında yazışmayı başlat |
+| `21` | `pinMode(PIN_LED, OUTPUT);` | Mavi LED'i çıkış yap |
+| `22` | `pinMode(PIN_BUZZER, OUTPUT);` | Buzzer'ı çıkış yap |
+| `24` | `for (int i = 0; i < 4; i++) {` | 4 Makey pad için tek tek dön |
+| `25` | `pinMode(MAKEY_PINLER[i], INPUT_PULLUP);` | İç pull-up direncini aç (boşta ~1023 okunur) |
+| `26` | `}` | for döngüsü biter |
+| `28` | `Serial.println(F("Ders 04: Makey Dokunmatik Org Hazir!"));` | Başlangıç mesajı yaz |
+| `29` | `Serial.println(F("Bir elinizle GND pad'ine, digeriyle nesnelere dokunun."));` | Kullanım talimatı ver |
+| `30` | `Serial.print(F("Aktif esik degeri: "));` | Eşik başlığını yaz |
+| `31` | `Serial.println(DOKUNMA_ESIGI);` | Aktif eşik sayısını (930) yaz |
+| `32` | `}` | setup() biter |
+| `34` | `void loop() {` | Sürekli tekrar eder |
+| `35` | `int enDusukDeger = 1024;` | En güçlü dokunuşu bulmak için başlangıçta mümkün olan en büyük sayıyı koy |
+| `36` | `int seciliPad = -1;` | Henüz hiçbir pad seçilmedi (-1) |
+| `37` | `int okumalar[4];` | 4 pad'in ölçülen sayılarını saklayacak liste |
+| `39` | `for (int i = 0; i < 4; i++) {` | 4 pad'in hepsini sırayla ölç |
+| `40` | `okumalar[i] = analogRead(MAKEY_PINLER[i]);` | Pin voltajını 0-1023 arasında ölç (meyve dokunuşunu bile yakalar!) |
+| `41` | `if (okumalar[i] < DOKUNMA_ESIGI && okumalar[i] < enDusukDeger) {` | Eşiğin altındaysa ve şimdiye kadarki en düşükse... |
+| `42` | `enDusukDeger = okumalar[i];` | ...en düşük değeri güncelle |
+| `43` | `seciliPad = i;` | ...çalan pad olarak bunu seç |
+| `44` | `}` | if bloğu biter |
+| `45` | `}` | for döngüsü biter |
+| `47` | `if (seciliPad >= 0) {` | Bir nesneye dokunuluyorsa... |
+| `48` | `tone(PIN_BUZZER, NOTALAR[seciliPad]);` | ...o nesnenin notasını çal |
+| `49` | `digitalWrite(PIN_LED, HIGH);` | ...Mavi LED'i yak! |
+| `50` | `} else {` | Hiçbir şeye dokunulmuyorsa... |
+| `51` | `noTone(PIN_BUZZER);` | ...buzzer'ı sustur |
+| `52` | `digitalWrite(PIN_LED, LOW);` | ...Mavi LED'i söndür |
+| `53` | `}` | if/else bloğu biter |
+| `55` | `if (millis() - sonRaporMs >= 250) {` | Her 250 ms'de bir ölçüm raporu yaz |
+| `56` | `sonRaporMs = millis();` | Zamanlayıcıyı güncelle |
+| `57` | `Serial.print(F("Ham[A0,A3,A2,A1]: "));` | Başlık yaz |
+| `58` | `for (int i = 0; i < 4; i++) {` | 4 ölçümü yan yana yaz |
+| `59` | `Serial.print(okumalar[i]);` | Pad'in sayısını yaz |
+| `60` | `if (i < 3) Serial.print('\t');` | Sonuncusu değilse araya sekme (boşluk) koy |
+| `61` | `}` | for döngüsü biter |
+| `62` | `if (seciliPad >= 0) {` | Eğer bir dokunuş varsa... |
+| `63` | `Serial.print(F("  --> "));` | ...ok işareti çiz |
+| `64` | `Serial.print(ETIKET[seciliPad]);` | ...hangi notanın çaldığını yaz |
+| `65` | `}` | if bloğu biter |
+| `66` | `Serial.println();` | Alt satıra geç |
+| `67` | `}` | rapor if bloğu biter |
+| `68` | `}` | loop() biter |
+
+> 🏅 **İpucu:** Bu projeyi kartına yükleyip çalıştırdıysan [Rozet ve İlerleme Kartı](../docs/ROZET_VE_ILERLEME_KARTI.md) üzerinden rozetini işaretlemeyi unutma!
 
 ## 🖥️ Beklenen Seri Monitör Çıktısı (`9600 baud`)
 
